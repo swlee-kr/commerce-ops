@@ -1,0 +1,63 @@
+# docker compose up --build
+# - mysql:     공유 DB
+# - collector: Python 수집·대조·탐지 (처음 한 번 가상 데이터로 실행한 뒤 매일 07:30 스케줄)
+# - admin:     Laravel 관리자 화면 http://localhost:8000
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: commerce
+      MYSQL_USER: commerce
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env 에 DB_PASSWORD 를 설정하세요}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?.env 에 DB_ROOT_PASSWORD 를 설정하세요}
+      TZ: Asia/Seoul
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes: [mysql:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "commerce", "-p${DB_PASSWORD}"]
+      interval: 5s
+      retries: 20
+
+  collector:
+    build: ./collector
+    depends_on:
+      mysql: {condition: service_healthy}
+    environment:
+      DATABASE_URL: mysql+pymysql://commerce:${DB_PASSWORD}@mysql:3306/commerce?charset=utf8mb4
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      LLM_SUMMARY: ${LLM_SUMMARY:-on}
+    volumes:
+      - ./config:/srv/config:ro
+      - data:/srv/data
+    # 데모용: 첫 실행 때 가상 데이터를 만들고 한 번 돌린 뒤 스케줄러로 대기
+    command: ["sh", "-c", "python -m app.cli init-db && ( [ -f /srv/data/mock/world.json ] || python -m app.cli seed ) && python -m app.cli run && python -m app.cli schedule"]
+
+  admin:
+    build: ./admin
+    depends_on:
+      mysql: {condition: service_healthy}
+    environment:
+      APP_NAME: 커머스 운영 대시보드
+      APP_KEY: ${APP_KEY:?.env 에 APP_KEY 를 설정하세요 (php artisan key:generate --show)}
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_LOCALE: ko
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_DATABASE: commerce
+      DB_USERNAME: commerce
+      DB_PASSWORD: ${DB_PASSWORD}
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      INBOX_DIR: /srv/data/inbox
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?.env 에 ADMIN_PASSWORD 를 설정하세요}
+    volumes:
+      - data:/srv/data
+    ports: ["127.0.0.1:${ADMIN_PORT:-8000}:8000"]
+
+volumes:
+  mysql:
+  data:

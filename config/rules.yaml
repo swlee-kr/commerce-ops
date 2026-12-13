@@ -1,0 +1,43 @@
+# 정산·모니터링 규칙. 코드 수정 없이 이 파일만 바꿔 운영합니다.
+# 수수료율은 예시 값입니다. 실제 계약 요율로 바꿔 쓰세요.
+
+source: mock            # mock | live  (live는 adapters/naver.py, coupang.py 사용)
+
+channels:
+  naver:
+    label: 네이버 스마트스토어
+    commission: {default: 0.0563}
+    shipping_commission: 0.0363
+    settle_lag_days: 1          # 구매확정(또는 반품완료) 후 정산까지 걸리는 일수
+    deposit_keyword: 네이버
+  coupang:
+    label: 쿠팡
+    commission: {default: 0.108, acc: 0.115}
+    shipping_commission: 0.03
+    settle_lag_days: 7
+    deposit_keyword: 쿠팡
+
+refund:
+  seller_borne_reasons: [defect, wrong_item]   # 판매자가 회수비를 부담하는 반품 사유
+
+reconcile:
+  tolerance_won: 10     # 이 금액 이하 차이는 일치로 봄
+  grace_days: 2         # 정산 예정일이 지나고 이 일수까지는 '대기'
+
+monitor:
+  stockout_ad_spend_min: 1000      # 품절 SKU에 이 금액 이상 광고비가 나가면 누수
+  low_stock_cover_days: 3          # 재고 ÷ 최근 7일 평균 판매량이 이 값 미만이면 부족 임박
+  roas_drop_ratio: 0.4             # 최근 ROAS가 기준 대비 40% 이상 하락하면 알림
+  roas_recent_days: 3
+  roas_baseline_days: 14
+  roas_min_baseline_spend: 30000   # 기준 기간 광고비가 너무 작으면 판단 보류
+
+collect:
+  window_days: 40           # 매 실행 시 다시 수집하는 기간 (upsert라 중복 없음)
+  volume_drop_ratio: 0.5    # 전일 주문 수가 직전 7일 평균의 50% 미만이면 누락 의심
+  retries: 3
+  retry_backoff_sec: 2
+
+owners:
+  marketer: 퍼포먼스 마케터
+  md: 담당 MD

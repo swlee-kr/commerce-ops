@@ -1,0 +1,24 @@
+[project]
+name = "collector"
+version = "0.1.0"
+description = "이커머스 정산 대조(C01) + SKU 이상 징후 모니터링(C04) 수집/분석 엔진"
+requires-python = ">=3.11"
+dependencies = [
+    "sqlalchemy>=2.0",
+    "pymysql>=1.1",
+    "pyyaml>=6.0",
+    "apscheduler>=3.10,<4",
+    "httpx>=0.27",
+    "openpyxl>=3.1",
+    "defusedxml>=0.7",  # openpyxl 이 업로드 xlsx 의 XML 을 안전하게 파싱하도록
+]
+
+[project.optional-dependencies]
+live = ["bcrypt>=4.1"]  # 네이버 커머스 API 서명용
+llm = ["anthropic>=1.0"]  # 일일 리포트 문장 요약 (없으면 템플릿 요약)
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
